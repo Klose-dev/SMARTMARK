@@ -1,0 +1,8 @@
+workflow.md
+.git
+db.sqlite3
+/media
+/staticfiles
+/static_root
+/myvenv
+/logs

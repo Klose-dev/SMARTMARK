@@ -1,0 +1,167 @@
+<!-- templates/reports/daily_report.html -->
+{% extends 'base.html' %}
+
+{% block page_title %}Daily Attendance Report{% endblock %}
+
+{% block breadcrumb %}
+{{ block.super }}
+<li class="breadcrumb-item"><a href="{% url 'reports_dashboard' %}">Reports</a></li>
+<li class="breadcrumb-item active">Daily Report</li>
+{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'export_daily_excel' %}?date={{ selected_date }}" class="btn btn-success">
+    <i class="bi bi-file-excel"></i> Export to Excel
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <form method="get" class="d-flex gap-2">
+            <input type="date" name="date" class="form-control" value="{{ selected_date|date:'Y-m-d' }}" required>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search"></i> View Report
+            </button>
+        </form>
+    </div>
+    <div class="col-md-6 text-end">
+        <h5>Report Date: {{ selected_date|date:"F d, Y" }}</h5>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50">Total Employees</h6>
+                        <h2 class="mb-0">{{ stats.total }}</h2>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50">Present</h6>
+                        <h2 class="mb-0">{{ stats.present }}</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
+                </div>
+                <small>{{ stats.attendance_rate|floatformat:1 }}% attendance rate</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50">Absent</h6>
+                        <h2 class="mb-0">{{ stats.absent }}</h2>
+                    </div>
+                    <i class="bi bi-x-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-white-50">Late Arrivals</h6>
+                        <h2 class="mb-0">{{ stats.late }}</h2>
+                    </div>
+                    <i class="bi bi-clock-history fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Attendance Table -->
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="bi bi-table"></i> Detailed Attendance</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Employee ID</th>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th>Check-In</th>
+                        <th>Check-Out</th>
+                        <th>Working Hours</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in report_data %}
+                    <tr>
+                        <td><strong>{{ data.employee.employee_id }}</strong></td>
+                        <td>{{ data.employee.full_name }}</td>
+                        <td>
+                            {% if data.employee.department %}
+                            <span class="badge bg-primary">{{ data.employee.department.name }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if data.check_in %}
+                            <span class="text-success">{{ data.check_in }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if data.check_out %}
+                            <span class="text-info">{{ data.check_out }}</span>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if data.hours > 0 %}
+                            <strong>{{ data.hours|floatformat:2 }}h</strong>
+                            {% else %}
+                            <span class="text-muted">0.00h</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if data.status == 'Present' %}
+                            <span class="badge bg-success">{{ data.status }}</span>
+                            {% elif data.status == 'Late' %}
+                            <span class="badge bg-warning text-dark">{{ data.status }}</span>
+                            {% elif data.status == 'Absent' %}
+                            <span class="badge bg-danger">{{ data.status }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ data.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
+                            <p class="text-muted mb-0">No attendance data for this date</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

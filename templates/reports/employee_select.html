@@ -1,0 +1,128 @@
+<!-- templates/reports/employee_select.html -->
+{% extends 'base.html' %}
+
+{% block page_title %}Employee Attendance Report{% endblock %}
+
+{% block breadcrumb %}
+{{ block.super }}
+<li class="breadcrumb-item"><a href="{% url 'reports_dashboard' %}">Reports</a></li>
+<li class="breadcrumb-item active">Employee Report</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-badge"></i> Generate Employee Attendance Report
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 
+                    <strong>Select an employee and date range to view their detailed attendance history.</strong>
+                </div>
+                
+                <form method="get" action="{% url 'employee_report' %}">
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="bi bi-person"></i> Select Employee <span class="text-danger">*</span>
+                        </label>
+                        <select name="employee" class="form-select form-select-lg" required>
+                            <option value="">-- Choose an employee --</option>
+                            {% for emp in employees %}
+                            <option value="{{ emp.id }}">
+                                {{ emp.employee_id }} - {{ emp.full_name }} 
+                                {% if emp.department %}({{ emp.department.name }}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Select the employee whose report you want to generate</small>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="bi bi-calendar-event"></i> Start Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" name="start_date" class="form-control" required>
+                            <small class="text-muted">Report start date</small>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                <i class="bi bi-calendar-check"></i> End Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" name="end_date" class="form-control" required>
+                            <small class="text-muted">Report end date</small>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-file-earmark-text"></i> Generate Report
+                        </button>
+                        <a href="{% url 'reports_dashboard' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Reports
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Quick Access -->
+        <div class="card mt-3">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="bi bi-lightning"></i> Quick Access</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-sm btn-outline-primary" onclick="setLastWeek()">
+                        <i class="bi bi-calendar-week"></i> Last 7 Days
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="setLastMonth()">
+                        <i class="bi bi-calendar-month"></i> Last 30 Days
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary" onclick="setThisMonth()">
+                        <i class="bi bi-calendar3"></i> This Month
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setLastWeek() {
+        const today = new Date();
+        const lastWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+        
+        document.querySelector('input[name="start_date"]').valueAsDate = lastWeek;
+        document.querySelector('input[name="end_date"]').valueAsDate = today;
+    }
+    
+    function setLastMonth() {
+        const today = new Date();
+        const lastMonth = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+        
+        document.querySelector('input[name="start_date"]').valueAsDate = lastMonth;
+        document.querySelector('input[name="end_date"]').valueAsDate = today;
+    }
+    
+    function setThisMonth() {
+        const today = new Date();
+        const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        
+        document.querySelector('input[name="start_date"]').valueAsDate = firstDay;
+        document.querySelector('input[name="end_date"]').valueAsDate = today;
+    }
+    
+    // Set default to last 30 days
+    window.addEventListener('DOMContentLoaded', function() {
+        if (!document.querySelector('input[name="start_date"]').value) {
+            setLastMonth();
+        }
+    });
+</script>
+{% endblock %}

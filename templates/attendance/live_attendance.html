@@ -1,0 +1,436 @@
+<!-- templates/attendance/live_attendance.html - UPDATED WITH AUTO-MARK -->
+{% extends 'base.html' %}
+
+{% block page_title %}Live Attendance Marking{% endblock %}
+
+{% block breadcrumb %}
+{{ block.super }}
+<li class="breadcrumb-item active">Live Attendance</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-camera-video"></i> Camera Feed</h5>
+                <div>
+                    <button id="startBtn" class="btn btn-success btn-sm">
+                        <i class="bi bi-play-fill"></i> Start Camera
+                    </button>
+                    <button id="stopBtn" class="btn btn-danger btn-sm" style="display:none;">
+                        <i class="bi bi-stop-fill"></i> Stop Camera
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="video-container" id="videoContainer">
+                    <video id="videoElement" autoplay playsinline></video>
+                    <canvas id="canvasElement" style="display:none;"></canvas>
+                </div>
+                
+                <div id="recognitionStatus" class="mt-3 p-3 rounded bg-light text-center" style="display:none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Recognizing...</span>
+                    </div>
+                    <div class="mt-2">Scanning for faces...</div>
+                </div>
+                
+                <div id="recognitionResult" class="mt-3" style="display:none;"></div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Instructions</h5>
+            </div>
+            <div class="card-body">
+                <ol class="mb-0">
+                    <li>Click "Start Camera" to begin face recognition</li>
+                    <li>Position your face in front of the camera (1-2 meters distance)</li>
+                    <li>Ensure good lighting conditions</li>
+                    <li><strong class="text-success">Auto-mark is enabled</strong> - Attendance will be marked automatically when recognized</li>
+                    <li>You can disable auto-mark in settings if you prefer manual marking</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-list-check"></i> Today's Attendance</h5>
+            </div>
+            <div class="card-body p-0">
+                <div id="todayAttendance" class="attendance-feed">
+                    <div class="p-4 text-center text-muted">
+                        <i class="bi bi-clock-history fs-1 d-block mb-2"></i>
+                        <p class="mb-0">Start marking attendance to see activity here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-gear"></i> Settings</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Recognition Interval</label>
+                    <select id="recognitionInterval" class="form-select form-select-sm">
+                        <option value="1000">1 second</option>
+                        <option value="2000" selected>2 seconds</option>
+                        <option value="3000">3 seconds</option>
+                        <option value="5000">5 seconds</option>
+                    </select>
+                </div>
+                
+                <!-- AUTO-MARK TOGGLE - NEW FEATURE -->
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="autoMark" checked>
+                    <label class="form-check-label fw-bold" for="autoMark">
+                        <i class="bi bi-lightning-charge-fill text-warning"></i> Auto-mark attendance
+                    </label>
+                    <small class="d-block text-muted">Automatically marks attendance when face is recognized</small>
+                </div>
+                
+                <div class="alert alert-info alert-sm mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    <small>With auto-mark enabled, attendance is marked instantly without clicking any button.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let video = document.getElementById('videoElement');
+let canvas = document.getElementById('canvasElement');
+let ctx = canvas.getContext('2d');
+let stream = null;
+let recognitionInterval = null;
+let intervalDuration = 2000;
+let autoMarkEnabled = true; // Default auto-mark enabled
+
+document.getElementById('startBtn').addEventListener('click', startCamera);
+document.getElementById('stopBtn').addEventListener('click', stopCamera);
+
+document.getElementById('recognitionInterval').addEventListener('change', function(e) {
+    intervalDuration = parseInt(e.target.value);
+    if (recognitionInterval) {
+        stopCamera();
+        startCamera();
+    }
+});
+
+document.getElementById('autoMark').addEventListener('change', function(e) {
+    autoMarkEnabled = e.target.checked;
+    console.log('Auto-mark:', autoMarkEnabled ? 'enabled' : 'disabled');
+});
+
+async function startCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                facingMode: 'user'
+            } 
+        });
+        video.srcObject = stream;
+        
+        document.getElementById('startBtn').style.display = 'none';
+        document.getElementById('stopBtn').style.display = 'inline-block';
+        document.getElementById('recognitionStatus').style.display = 'block';
+        
+        video.addEventListener('loadedmetadata', () => {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            recognitionInterval = setInterval(recognizeFace, intervalDuration);
+        });
+    } catch (err) {
+        console.error('Camera error:', err);
+        alert('Error accessing camera: ' + err.message);
+    }
+}
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+    
+    if (recognitionInterval) {
+        clearInterval(recognitionInterval);
+        recognitionInterval = null;
+    }
+    
+    document.getElementById('startBtn').style.display = 'inline-block';
+    document.getElementById('stopBtn').style.display = 'none';
+    document.getElementById('recognitionStatus').style.display = 'none';
+    document.getElementById('recognitionResult').style.display = 'none';
+}
+
+async function recognizeFace() {
+    if (!video.videoWidth || !video.videoHeight) {
+        return;
+    }
+    
+    try {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // UPDATED: Send auto_mark parameter to backend
+        const response = await fetch('{% url "recognize_face" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ 
+                image: imageData,
+                auto_mark: autoMarkEnabled  // NEW: Send auto-mark preference
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success && data.recognized) {
+            // NEW: Check if auto-marked
+            if (data.auto_marked) {
+                showAutoMarkedResult(data);
+            } else {
+                showRecognitionResult(data);
+            }
+        } else if (data.success && !data.recognized) {
+            // Face detected but not recognized
+            const resultDiv = document.getElementById('recognitionResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> Face detected but not in database
+                </div>
+            `;
+            setTimeout(() => {
+                resultDiv.style.display = 'none';
+            }, 2000);
+        }
+    } catch (error) {
+        console.error('Recognition error:', error);
+    }
+}
+
+function showAutoMarkedResult(data) {
+    const resultDiv = document.getElementById('recognitionResult');
+    resultDiv.style.display = 'block';
+    
+    resultDiv.innerHTML = `
+        <div class="alert alert-success border-success">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-check-circle-fill fs-1 me-3 text-success"></i>
+                <div class="flex-grow-1">
+                    <h5 class="mb-1">
+                        <i class="bi bi-lightning-charge-fill text-warning"></i> 
+                        Auto-Marked Successfully!
+                    </h5>
+                    <p class="mb-1"><strong>${data.employee_name}</strong> (${data.employee_id})</p>
+                    <p class="mb-2">
+                        Confidence: <span class="badge bg-success">${(data.confidence * 100).toFixed(1)}%</span>
+                    </p>
+                    <p class="mb-0">
+                        <i class="bi bi-clock"></i> ${data.mark_message} at ${data.time}
+                    </p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Update attendance feed
+    updateAttendanceFeed(data.employee_name, data.log_type, data.time);
+    
+    // Hide after 3 seconds
+    setTimeout(() => {
+        resultDiv.style.display = 'none';
+    }, 3000);
+}
+
+function showRecognitionResult(data) {
+    const resultDiv = document.getElementById('recognitionResult');
+    resultDiv.style.display = 'block';
+    
+    if (data.can_mark) {
+        resultDiv.innerHTML = `
+            <div class="alert alert-success border-success">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-person-check-fill fs-1 me-3 text-success"></i>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1"><i class="bi bi-check-circle-fill"></i> Face Recognized!</h5>
+                        <p class="mb-1"><strong>${data.employee_name}</strong> (${data.employee_id})</p>
+                        <p class="mb-2">Confidence: <span class="badge bg-success">${(data.confidence * 100).toFixed(1)}%</span></p>
+                        <button class="btn btn-success btn-sm" onclick="markAttendance(${data.employee_pk}, ${data.confidence}, '${data.employee_name}')">
+                            <i class="bi bi-check-circle"></i> Mark Attendance Manually
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else {
+        resultDiv.innerHTML = `
+            <div class="alert alert-warning border-warning">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-exclamation-triangle-fill fs-1 me-3 text-warning"></i>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">${data.employee_name}</h5>
+                        <p class="mb-0">${data.message}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        setTimeout(() => {
+            resultDiv.style.display = 'none';
+        }, 5000);
+    }
+}
+
+async function markAttendance(employeeId, confidence, employeeName) {
+    try {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        const response = await fetch('{% url "mark_attendance" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                employee_id: employeeId,
+                confidence: confidence,
+                image: imageData
+            })
+        });
+        
+        const data = await response.json();
+        
+        const resultDiv = document.getElementById('recognitionResult');
+        
+        if (data.success) {
+            resultDiv.innerHTML = `
+                <div class="alert alert-success border-success">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill fs-1 me-3 text-success"></i>
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1"><i class="bi bi-check-circle-fill"></i> Success!</h5>
+                            <p class="mb-0">${data.message} at ${data.time}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            updateAttendanceFeed(employeeName, data.log_type, data.time);
+            
+            setTimeout(() => {
+                resultDiv.style.display = 'none';
+            }, 3000);
+        } else {
+            resultDiv.innerHTML = `
+                <div class="alert alert-danger border-danger">
+                    <i class="bi bi-x-circle-fill"></i> <strong>Error:</strong> ${data.message}
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error('Mark attendance error:', error);
+    }
+}
+
+function updateAttendanceFeed(employeeName, logType, time) {
+    const feedDiv = document.getElementById('todayAttendance');
+    
+    if (feedDiv.querySelector('.text-muted')) {
+        feedDiv.innerHTML = '';
+    }
+    
+    const entry = document.createElement('div');
+    entry.className = 'd-flex align-items-center p-3 border-bottom animate-slide-in';
+    entry.innerHTML = `
+        <div class="flex-shrink-0">
+            <div class="bg-${logType === 'check_in' ? 'success' : 'info'} rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                <i class="bi bi-${logType === 'check_in' ? 'box-arrow-in-right' : 'box-arrow-right'} text-white"></i>
+            </div>
+        </div>
+        <div class="flex-grow-1 ms-3">
+            <div class="fw-bold">${employeeName}</div>
+            <small class="text-muted">${logType === 'check_in' ? 'Check In' : 'Check Out'} • ${time}</small>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-success">Just now</span>
+        </div>
+    `;
+    
+    feedDiv.insertBefore(entry, feedDiv.firstChild);
+    
+    while (feedDiv.children.length > 10) {
+        feedDiv.removeChild(feedDiv.lastChild);
+    }
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+window.addEventListener('beforeunload', () => {
+    stopCamera();
+});
+</script>
+
+<style>
+.video-container {
+    position: relative;
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+    min-height: 400px;
+}
+
+#videoElement {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.attendance-feed { 
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.animate-slide-in {
+    animation: slideIn 0.3s ease-out;
+}
+</style>
+{% endblock %}

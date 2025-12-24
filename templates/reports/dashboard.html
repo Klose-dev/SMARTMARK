@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Reports{% endblock %}
+
+{% block breadcrumb %}
+{{ block.super }}
+<li class="breadcrumb-item active">Reports</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 hover-shadow">
+            <div class="card-body text-center">
+                <i class="bi bi-calendar-day text-primary" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Daily Attendance Report</h5>
+                <p class="card-text text-muted">View attendance for a specific day</p>
+                <a href="{% url 'daily_report' %}" class="btn btn-primary">
+                    <i class="bi bi-bar-chart"></i> View Report
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 hover-shadow">
+            <div class="card-body text-center">
+                <i class="bi bi-calendar-month text-success" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Monthly Summary</h5>
+                <p class="card-text text-muted">Monthly attendance statistics</p>
+                <a href="{% url 'monthly_report' %}" class="btn btn-success">
+                    <i class="bi bi-graph-up"></i> View Report
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 hover-shadow">
+            <div class="card-body text-center">
+                <i class="bi bi-person-badge text-info" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Employee Report</h5>
+                <p class="card-text text-muted">Individual employee attendance history</p>
+                <a href="{% url 'employee_report' %}" class="btn btn-info">
+                    <i class="bi bi-person"></i> View Report
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 hover-shadow">
+            <div class="card-body text-center">
+                <i class="bi bi-diagram-3 text-warning" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Department Report</h5>
+                <p class="card-text text-muted">Department-wise attendance analysis</p>
+                <a href="{% url 'department_report' %}" class="btn btn-warning">
+                    <i class="bi bi-building"></i> View Report
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 hover-shadow">
+            <div class="card-body text-center">
+                <i class="bi bi-clock-history text-danger" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Late Arrivals</h5>
+                <p class="card-text text-muted">Track late arrivals and patterns</p>
+                <a href="#" class="btn btn-danger">
+                    <i class="bi bi-exclamation-triangle"></i> View Report
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 hover-shadow">
+            <div class="card-body text-center">
+                <i class="bi bi-file-excel text-success" style="font-size: 3rem;"></i>
+                <h5 class="card-title mt-3">Export Data</h5>
+                <p class="card-text text-muted">Download attendance data in Excel</p>
+                <div class="dropdown">
+                    <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-download"></i> Export Options
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'export_daily_excel' %}">Daily Report</a></li>
+                        <li><a class="dropdown-item" href="{% url 'export_monthly_excel' %}">Monthly Report</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#">Custom Export</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hover-shadow {
+    transition: all 0.3s ease;
+}
+.hover-shadow:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+}
+</style>
+{% endblock %}

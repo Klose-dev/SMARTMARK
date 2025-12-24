@@ -1,0 +1,112 @@
+<!-- templates/attendance/settings.html -->
+{% extends 'base.html' %}
+
+{% block page_title %}System Settings{% endblock %}
+
+{% block breadcrumb %}
+{{ block.super }}
+<li class="breadcrumb-item active">Settings</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-gear-fill"></i> System Configuration</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <h6 class="text-primary mb-3">
+                        <i class="bi bi-clock"></i> Check-In Time Window
+                    </h6>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Start Time</label>
+                            <input type="time" name="check_in_start_time" class="form-control" 
+                                   value="{{ settings.check_in_start_time|default:'07:00' }}">
+                            <small class="text-muted">When employees can start checking in</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">End Time</label>
+                            <input type="time" name="check_in_end_time" class="form-control" 
+                                   value="{{ settings.check_in_end_time|default:'10:00' }}">
+                            <small class="text-muted">Latest time for on-time check-in</small>
+                        </div>
+                    </div>
+                    
+                    <h6 class="text-primary mb-3">
+                        <i class="bi bi-clock-history"></i> Check-Out Time Window
+                    </h6>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Start Time</label>
+                            <input type="time" name="check_out_start_time" class="form-control" 
+                                   value="{{ settings.check_out_start_time|default:'16:00' }}">
+                            <small class="text-muted">Earliest time for check-out</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">End Time</label>
+                            <input type="time" name="check_out_end_time" class="form-control" 
+                                   value="{{ settings.check_out_end_time|default:'20:00' }}">
+                            <small class="text-muted">Latest time for check-out</small>
+                        </div>
+                    </div>
+                    
+                    <h6 class="text-primary mb-3">
+                        <i class="bi bi-sliders"></i> Recognition Settings
+                    </h6>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Recognition Threshold</label>
+                            <input type="number" name="face_recognition_threshold" class="form-control" 
+                                   step="0.01" min="0" max="1" value="0.6">
+                            <small class="text-muted">Face matching threshold (0.0 - 1.0)</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Confidence Threshold</label>
+                            <input type="number" name="confidence_threshold" class="form-control" 
+                                   step="0.01" min="0" max="1" value="0.7">
+                            <small class="text-muted">Minimum confidence for marking</small>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle"></i> Save Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> System Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <strong>System Version:</strong><br>
+                        <span class="badge bg-primary">v1.0.0</span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Database Status:</strong><br>
+                        <span class="badge bg-success">Connected</span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Total Employees:</strong><br>
+                        {{ total_employees|default:0 }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <strong>Face Encodings:</strong><br>
+                        {{ total_faces|default:0 }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

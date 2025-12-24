@@ -1,0 +1,153 @@
+<!-- templates/reports/monthly_report.html -->
+{% extends 'base.html' %}
+
+{% block page_title %}Monthly Attendance Report{% endblock %}
+
+{% block breadcrumb %}
+{{ block.super }}
+<li class="breadcrumb-item"><a href="{% url 'reports_dashboard' %}">Reports</a></li>
+<li class="breadcrumb-item active">Monthly Report</li>
+{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'export_monthly_excel' %}?month={{ month }}&year={{ year }}" class="btn btn-success">
+    <i class="bi bi-file-excel"></i> Export to Excel
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <form method="get" class="row g-2">
+            <div class="col-md-6">
+                <select name="month" class="form-select" required>
+                    <option value="">Select Month</option>
+                    <option value="1" {% if month == 1 %}selected{% endif %}>January</option>
+                    <option value="2" {% if month == 2 %}selected{% endif %}>February</option>
+                    <option value="3" {% if month == 3 %}selected{% endif %}>March</option>
+                    <option value="4" {% if month == 4 %}selected{% endif %}>April</option>
+                    <option value="5" {% if month == 5 %}selected{% endif %}>May</option>
+                    <option value="6" {% if month == 6 %}selected{% endif %}>June</option>
+                    <option value="7" {% if month == 7 %}selected{% endif %}>July</option>
+                    <option value="8" {% if month == 8 %}selected{% endif %}>August</option>
+                    <option value="9" {% if month == 9 %}selected{% endif %}>September</option>
+                    <option value="10" {% if month == 10 %}selected{% endif %}>October</option>
+                    <option value="11" {% if month == 11 %}selected{% endif %}>November</option>
+                    <option value="12" {% if month == 12 %}selected{% endif %}>December</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <input type="number" name="year" class="form-control" value="{{ year }}" min="2020" max="2030" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+    <div class="col-md-6 text-end">
+        <h5>Report Period: {{ month_name }} {{ year }}</h5>
+        <p class="text-muted mb-0">{{ start_date|date:"M d" }} - {{ end_date|date:"M d, Y" }}</p>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <h6 class="text-muted">Total Employees</h6>
+                        <h3 class="text-primary">{{ report_data|length }}</h3>
+                    </div>
+                    <div class="col-md-3">
+                        <h6 class="text-muted">Working Days</h6>
+                        <h3 class="text-info">{{ report_data.0.total_days|default:0 }}</h3>
+                    </div>
+                    <div class="col-md-3">
+                        <h6 class="text-muted">Avg Attendance</h6>
+                        <h3 class="text-success">
+                            {% widthratio report_data|length|default:1 1 report_data|length|default:1 %}%
+                        </h3>
+                    </div>
+                    <div class="col-md-3">
+                        <h6 class="text-muted">Total Hours</h6>
+                        <h3 class="text-warning">
+                            {% with total=0 %}
+                                {% for data in report_data %}
+                                    {% widthratio data.total_hours 1 1 as hours %}
+                                {% endfor %}
+                            {% endwith %}
+                            ---
+                        </h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Attendance Table -->
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="bi bi-calendar-month"></i> Monthly Summary</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Employee ID</th>
+                        <th>Name</th>
+                        <th>Department</th>
+                        <th>Total Days</th>
+                        <th>Present Days</th>
+                        <th>Absent Days</th>
+                        <th>Late Days</th>
+                        <th>Total Hours</th>
+                        <th>Attendance Rate</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for data in report_data %}
+                    <tr>
+                        <td><strong>{{ data.employee.employee_id }}</strong></td>
+                        <td>{{ data.employee.full_name }}</td>
+                        <td>
+                            {% if data.employee.department %}
+                            <span class="badge bg-primary">{{ data.employee.department.name }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ data.total_days }}</td>
+                        <td><span class="badge bg-success">{{ data.present_days }}</span></td>
+                        <td><span class="badge bg-danger">{{ data.absent_days }}</span></td>
+                        <td><span class="badge bg-warning text-dark">{{ data.late_days }}</span></td>
+                        <td><strong>{{ data.total_hours|floatformat:2 }}h</strong></td>
+                        <td>
+                            {% if data.attendance_rate >= 90 %}
+                            <span class="badge bg-success">{{ data.attendance_rate|floatformat:1 }}%</span>
+                            {% elif data.attendance_rate >= 75 %}
+                            <span class="badge bg-warning text-dark">{{ data.attendance_rate|floatformat:1 }}%</span>
+                            {% else %}
+                            <span class="badge bg-danger">{{ data.attendance_rate|floatformat:1 }}%</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
+                            <p class="text-muted mb-0">No attendance data for this month</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
