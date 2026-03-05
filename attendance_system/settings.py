@@ -6,7 +6,13 @@ attendance_system/settings.py
 import os
 from pathlib import Path
 from dotenv import load_dotenv
-from .jazzmin import JAZZMIN_SETTINGS
+
+# Try to import jazzmin settings, make it optional for migrations
+try:
+    from .jazzmin import JAZZMIN_SETTINGS
+except ImportError:
+    JAZZMIN_SETTINGS = {}
+
 # Load environment variables
 load_dotenv()
 
@@ -55,6 +61,11 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    
+    # Custom Security Middleware
+    'attendance_system.security_middleware.SecurityHeadersMiddleware',
+    'attendance_system.security_middleware.SQLInjectionProtectionMiddleware',
+    'attendance_system.security_middleware.XSSProtectionMiddleware',
 ]
 
 ROOT_URLCONF = 'attendance_system.urls'
@@ -406,6 +417,38 @@ ADMIN_INDEX_TITLE = 'Welcome to Attendance System'
 # CSRF Configuration
 CSRF_FAILURE_VIEW = 'django.views.csrf.csrf_failure'
 CSRF_COOKIE_HTTPONLY = False  # Allow JavaScript to read CSRF token
+
+
+# ==================== SECURITY SETTINGS ====================
+
+# Login Attempt Settings
+LOGIN_ATTEMPT_LIMIT = 5  # Number of failed attempts before suspension
+LOGIN_ATTEMPT_TIMEOUT_MINUTES = 30  # Time window for counting attempts
+LOGIN_SUSPENSION_DURATION_HOURS = 1  # How long account is suspended
+LOGIN_RATE_LIMIT_ATTEMPTS = 10  # Rate limit attempts per IP
+LOGIN_RATE_LIMIT_WINDOW_MINUTES = 15  # Rate limit time window
+
+# Security Headers
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+
+# HSTS (only in production)
+if not DEBUG:
+    SECURE_HSTS_SECONDS = 31536000  # 1 year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
+# SQL Injection & XSS Protection
+SANITIZE_USER_INPUT = True
+BLOCK_SUSPICIOUS_PATTERNS = True
+
+# Session Security
+SESSION_COOKIE_AGE_AUTHENTICATED = 3600  # 1 hour for authenticated sessions
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SECURE = not DEBUG  # Use secure cookies in production
+SESSION_COOKIE_SAMESITE = 'Lax'  # CSRF protection
 
 
 # Internationalization Options
