@@ -6,6 +6,7 @@ from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_protect
 from django.contrib.auth.models import User
 from django.utils import timezone
+from django.core.exceptions import ObjectDoesNotExist
 from .models import UserProfile, LoginAttempt
 import logging
 from datetime import timedelta
@@ -65,7 +66,7 @@ def login_view(request):
         
         # Rate limiting check
         if check_rate_limit(client_ip, username, attempts_limit=10, time_window_minutes=15):
-            messages.error(request, 'Too many login attempts. Please try again later.')
+            messages.error(request, 'Too many login attempts your account is suspended. Please try again later.')
             LoginAttempt.log_attempt(
                 username=username,
                 ip_address=client_ip,
@@ -83,10 +84,14 @@ def login_view(request):
             user = None
         
         # Check account suspension status
+        security_profile = None
         if user:
-            security_profile = user.security_profile
-            
-            if security_profile.is_account_suspended:
+            try:
+                security_profile = user.security_profile
+            except ObjectDoesNotExist:
+                security_profile = None
+
+            if security_profile and getattr(security_profile, 'is_account_suspended', False):
                 messages.error(
                     request,
                     f'Account suspended: {security_profile.suspension_reason}. '
@@ -110,8 +115,12 @@ def login_view(request):
             # Successful login
             login(request, user)
             
-            # Record successful login
-            user.security_profile.record_successful_login()
+            # Record successful login if profile exists
+            if security_profile:
+                try:
+                    security_profile.record_successful_login()
+                except Exception:
+                    logger.exception(f"Failed to record successful login for {username}")
             
             LoginAttempt.log_attempt(
                 username=username,
@@ -132,12 +141,15 @@ def login_view(request):
             # Failed login
             messages.error(request, 'Invalid username or password.')
             
-            if user:
+            if user and security_profile:
                 # Record failed attempt for user account
-                user.security_profile.record_failed_login()
-                
-                remaining_attempts = 5 - user.security_profile.failed_login_attempts
-                if remaining_attempts > 0 and user.security_profile.failed_login_attempts < 5:
+                try:
+                    security_profile.record_failed_login()
+                except Exception:
+                    logger.exception(f"Failed to record failed login for {username}")
+
+                remaining_attempts = 5 - getattr(security_profile, 'failed_login_attempts', 0)
+                if remaining_attempts > 0 and getattr(security_profile, 'failed_login_attempts', 0) < 5:
                     messages.warning(request, f'Failed login attempt. {remaining_attempts} attempts remaining before account suspension.')
             
             LoginAttempt.log_attempt(

@@ -1,5 +1,7 @@
 from django.utils.deprecation import MiddlewareMixin
 from django.http import HttpResponseBadRequest
+from django.shortcuts import redirect
+from django.contrib import messages
 import logging
 import re
 
@@ -80,7 +82,12 @@ class SQLInjectionProtectionMiddleware(MiddlewareMixin):
                     f"Potential SQL injection detected in GET parameter '{key}' "
                     f"from IP {self._get_client_ip(request)}"
                 )
-                return HttpResponseBadRequest('Invalid request')
+                # Friendly message for development: inform the user and redirect back
+                try:
+                    messages.error(request, 'Stop — suspicious input detected. Please remove any SQL or script payloads and try again.')
+                    return redirect(request.META.get('HTTP_REFERER', '/'))
+                except Exception:
+                    return HttpResponseBadRequest('Invalid request')
         
         # Check POST data
         if request.method == 'POST':
@@ -90,7 +97,11 @@ class SQLInjectionProtectionMiddleware(MiddlewareMixin):
                         f"Potential SQL injection detected in POST parameter '{key}' "
                         f"from IP {self._get_client_ip(request)}"
                     )
-                    return HttpResponseBadRequest('Invalid request')
+                    try:
+                        messages.error(request, 'Stop — suspicious input detected. Please remove any SQL or script payloads and try again.')
+                        return redirect(request.META.get('HTTP_REFERER', '/'))
+                    except Exception:
+                        return HttpResponseBadRequest('Invalid request')
         
         return None
     
@@ -143,7 +154,11 @@ class XSSProtectionMiddleware(MiddlewareMixin):
                     f"Potential XSS detected in GET parameter '{key}' "
                     f"from IP {self._get_client_ip(request)}"
                 )
-                return HttpResponseBadRequest('Invalid request')
+                try:
+                    messages.error(request, 'Stop — suspicious input detected. Please remove any potentially malicious content and try again.')
+                    return redirect(request.META.get('HTTP_REFERER', '/'))
+                except Exception:
+                    return HttpResponseBadRequest('Invalid request')
         
         # Check POST data
         if request.method == 'POST':
@@ -153,7 +168,11 @@ class XSSProtectionMiddleware(MiddlewareMixin):
                         f"Potential XSS detected in POST parameter '{key}' "
                         f"from IP {self._get_client_ip(request)}"
                     )
-                    return HttpResponseBadRequest('Invalid request')
+                    try:
+                        messages.error(request, 'Stop — suspicious input detected. Please remove any potentially malicious content and try again.')
+                        return redirect(request.META.get('HTTP_REFERER', '/'))
+                    except Exception:
+                        return HttpResponseBadRequest('Invalid request')
         
         return None
     
