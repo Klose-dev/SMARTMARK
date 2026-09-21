@@ -1,8 +1,89 @@
-workflow.md
-.git
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+ENV/
+myvenv/
+.venv/
+
+# Environment variables
+.env
+.env.local
+.env.production
+.env.staging
+.env.*.local
+
+# Django
+*.log
+logs/
+local_settings.py
 db.sqlite3
-/media
-/staticfiles
-/static_root
-/myvenv
-/logs
+db.sqlite3-journal
+media/
+staticfiles/
+static_root/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Distribution / Packaging
+build/
+dist/
+*.egg-info/
+
+# Media & uploads (keep structure, ignore content)
+media/face_images/
+media/attendance_logs/
+media/profiles/
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Redis
+dump.rdb
+
+# Node / Frontend (if applicable)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Docker
+.docker/
+
+# Secrets (never commit)
+secrets/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Workflow / temp
+workflow.md
+*.tmp
+*.temp
+
+# Backup files
+*.bak
+*.backup
